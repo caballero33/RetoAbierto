@@ -2,10 +2,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { obtenerReto, cambiarEstadoReto } from '../../api/retos';
-import { crearEquipo } from '../../api/equipos';
+import { crearEquipo, obtenerEquipo } from '../../api/equipos';
 import { crearPostulacion } from '../../api/postulaciones';
 import { mensajeError } from '../../api/client';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/useAuth';
 import EstadoBadge from '../../components/EstadoBadge';
 import type { Reto, Equipo } from '../../types/retos';
 
@@ -13,6 +13,8 @@ export default function RetoDetallePage() {
   const { id } = useParams<{ id: string }>();
   const { sesion } = useAuth();
   const rol = sesion?.usuario.rol;
+  const estudianteId = sesion?.usuario.estudianteId;
+  const equipoStorageKey = estudianteId && id ? `ra_equipo_${estudianteId}_${id}` : null;
 
   const [reto, setReto] = useState<Reto>();
   const [equipo, setEquipo] = useState<Equipo>();
@@ -40,6 +42,20 @@ export default function RetoDetallePage() {
           setReto(resultado);
           setError('');
         }
+
+        if (rol === 'Estudiante' && equipoStorageKey) {
+          const savedEquipoId = localStorage.getItem(equipoStorageKey);
+          if (savedEquipoId) {
+            try {
+              const equipoGuardado = await obtenerEquipo(savedEquipoId);
+              if (activo) {
+                setEquipo(equipoGuardado);
+              }
+            } catch {
+              localStorage.removeItem(equipoStorageKey);
+            }
+          }
+        }
       } catch (e) {
         if (activo) {
           setError(mensajeError(e));
@@ -56,7 +72,7 @@ export default function RetoDetallePage() {
     return () => {
       activo = false;
     };
-  }, [id]);
+  }, [id, rol, equipoStorageKey]);
 
   const ejecutarAccion = async (accion: () => Promise<unknown>) => {
     setError('');
@@ -88,6 +104,9 @@ export default function RetoDetallePage() {
 
     await ejecutarAccion(async () => {
       const nuevoEquipo = await crearEquipo(reto.id, nombreEquipo.trim());
+      if (equipoStorageKey) {
+        localStorage.setItem(equipoStorageKey, nuevoEquipo.id);
+      }
       setEquipo(nuevoEquipo);
       setOk('Tu equipo se creó correctamente. Ahora puedes enviar tu postulación.');
     });

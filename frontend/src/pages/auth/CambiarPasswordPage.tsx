@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { useNavigate } from 'react-router-dom';
 import { cambiarPassword } from '../../api/auth';
 import { mensajeError } from '../../api/client';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/useAuth';
 
 // Política del documento: mínimo 8 caracteres, una mayúscula y un número
 const schema = z.object({

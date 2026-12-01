@@ -1,5 +1,6 @@
 using FluentValidation;
 using RetoAbierto.Application.Common.Exceptions;
+using RetoAbierto.Application.Common.Helpers;
 using RetoAbierto.Application.Common.Interfaces;
 using RetoAbierto.Domain.Entities;
 using RetoAbierto.Domain.Enums;
@@ -155,7 +156,7 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
                 AsignacionId = asignacionId,
                 Titulo = request.Titulo,
                 Descripcion = request.Descripcion,
-                FechaLimite = request.FechaLimite,
+                FechaLimite = DateTimeUtc.Normalize(request.FechaLimite),
                 Estado = MetaEstado.Pendiente
             };
             await _context.AddAsync(meta, ct);
@@ -272,7 +273,8 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
             if (!esParteDelEquipo)
                 throw new ForbiddenException("El estudiante no forma parte del equipo de esta asignación.");
 
-            if (request.Fecha < asignacion.FechaInicio.Date || request.Fecha > asignacion.FechaFin.Date)
+            var fechaUtc = DateTimeUtc.Normalize(request.Fecha);
+            if (fechaUtc.Date < asignacion.FechaInicio.Date || fechaUtc.Date > asignacion.FechaFin.Date)
                 throw new ConflictException("La fecha debe encontrarse dentro del rango de la asignación.");
 
             // CORRECCIÓN DE COMPATIBILIDAD: el registro de horas tenía el mismo acceso a Usuario no cargado.
@@ -285,7 +287,7 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
                 EmpresaId = asignacion.EmpresaId,
                 AsignacionId = asignacionId,
                 EstudianteId = estudianteId,
-                Fecha = request.Fecha,
+                Fecha = fechaUtc,
                 Horas = request.Horas,
                 Descripcion = request.Descripcion
             };

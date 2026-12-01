@@ -7,7 +7,7 @@ import {
   cambiarEstadoPostulacion,
 } from '../../api/postulaciones';
 import { mensajeError } from '../../api/client';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/useAuth';
 import EstadoBadge from '../../components/EstadoBadge';
 import type {
   Postulacion,

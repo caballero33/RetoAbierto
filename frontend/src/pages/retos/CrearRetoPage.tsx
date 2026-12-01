@@ -42,7 +42,8 @@ const schema = z.object({
   ).min(1, 'Selecciona al menos una habilidad'),
 });
 
-type FormularioReto = z.infer<typeof schema>;
+type FormularioRetoInput = z.input<typeof schema>;
+type FormularioReto = z.output<typeof schema>;
 
 export default function CrearRetoPage() {
   const navigate = useNavigate();
@@ -56,8 +57,8 @@ export default function CrearRetoPage() {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<FormularioReto>({
-    resolver: zodResolver(schema) as any,
+  } = useForm<FormularioRetoInput, unknown, FormularioReto>({
+    resolver: zodResolver(schema),
     defaultValues: {
       habilidades: [],
     },

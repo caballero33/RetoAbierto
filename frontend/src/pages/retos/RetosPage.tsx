@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { listarRetos } from '../../api/retos';
 import { mensajeError } from '../../api/client';
+import { useAuth } from '../../auth/useAuth';
 import EstadoBadge from '../../components/EstadoBadge';
 import type { RetoResumen, RetoEstado } from '../../types/retos';
 
 export default function RetosPage() {
+  const { sesion } = useAuth();
+  const esAdminEmpresa = sesion?.usuario.rol === 'AdminEmpresa';
   const [retos, setRetos] = useState<RetoResumen[]>([]);
   const [busqueda, setBusqueda] = useState('');
   const [estado, setEstado] = useState('');
@@ -75,9 +78,11 @@ export default function RetosPage() {
           <p>Explora los retos y encuentra oportunidades para participar.</p>
         </div>
 
-        <Link to="/retos/nuevo" className="btn">
-          Publicar reto
-        </Link>
+        {esAdminEmpresa && (
+          <Link to="/retos/nuevo" className="btn">
+            Publicar reto
+          </Link>
+        )}
       </div>
 
       <div className="card" style={{ marginBottom: 24 }}>

@@ -1,5 +1,6 @@
 using FluentValidation;
 using RetoAbierto.Application.Common.Exceptions;
+using RetoAbierto.Application.Common.Helpers;
 using RetoAbierto.Application.Common.Interfaces;
 using RetoAbierto.Domain.Entities;
 using RetoAbierto.Domain.Enums;
@@ -97,8 +98,8 @@ namespace RetoAbierto.Application.Features.Asignaciones.Services
             {
                 EmpresaId = empresaId,
                 PostulacionId = postulacionId,
-                FechaInicio = request.FechaInicio,
-                FechaFin = request.FechaFin,
+                FechaInicio = DateTimeUtc.Normalize(request.FechaInicio),
+                FechaFin = DateTimeUtc.Normalize(request.FechaFin),
                 Estado = AsignacionEstado.EnCurso
             };
             await _context.AddAsync(asignacion, ct);

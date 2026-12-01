@@ -1,16 +1,8 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SESSION_KEY } from '../api/client';
 import * as authApi from '../api/auth';
 import type { LoginResponse } from '../types';
-
-interface Ctx {
-  sesion: LoginResponse | null;
-  login: (correo: string, password: string) => Promise<LoginResponse>;
-  cambiarEmpresa: (empresaId: string) => Promise<void>;
-  logout: () => void;
-}
-const AuthContext = createContext<Ctx>(null!);
-export const useAuth = () => useContext(AuthContext);
+import { AuthContext } from './useAuth';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [sesion, setSesion] = useState<LoginResponse | null>(() => {

@@ -1,15 +1,10 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import ProtectedRoute from './auth/ProtectedRoute';
-import { useAuth } from './auth/AuthContext';
 import AppLayout from './components/AppLayout';
+import InicioPage from './pages/InicioPage';
 import LoginPage from './pages/auth/LoginPage';
 import CambiarPasswordPage from './pages/auth/CambiarPasswordPage';
 import { rutasRetos } from './routes/retosRoutes';
-
-function Inicio() {
-  const { sesion } = useAuth();
-  return <h1>Bienvenido, {sesion!.usuario.nombre}</h1>;
-}
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -21,7 +16,7 @@ export const router = createBrowserRouter([
       {
         element: <AppLayout />,
         children: [
-          { index: true, element: <Inicio /> },
+          { index: true, element: <InicioPage /> },
           ...rutasRetos,   // rutas de Heylie
         ],
       },

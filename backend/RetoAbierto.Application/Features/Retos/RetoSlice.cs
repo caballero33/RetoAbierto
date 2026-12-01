@@ -1,5 +1,6 @@
 using FluentValidation;
 using RetoAbierto.Application.Common.Exceptions;
+using RetoAbierto.Application.Common.Helpers;
 using RetoAbierto.Application.Common.Interfaces;
 using RetoAbierto.Application.Common.Models;
 using RetoAbierto.Domain.Entities;
@@ -256,7 +257,7 @@ namespace RetoAbierto.Application.Features.Retos.Services
                 Entregables = request.Entregables,
                 MaxIntegrantes = request.MaxIntegrantes,
                 HorasEstimadas = request.HorasEstimadas,
-                FechaLimite = request.FechaLimite,
+                FechaLimite = DateTimeUtc.Normalize(request.FechaLimite),
                 Estado = RetoEstado.Borrador,
                 FechaCreacion = DateTime.UtcNow
             };
@@ -294,7 +295,7 @@ namespace RetoAbierto.Application.Features.Retos.Services
             reto.Entregables = request.Entregables;
             reto.MaxIntegrantes = request.MaxIntegrantes;
             reto.HorasEstimadas = request.HorasEstimadas;
-            reto.FechaLimite = request.FechaLimite;
+            reto.FechaLimite = DateTimeUtc.Normalize(request.FechaLimite);
 
             await _context.SaveChangesAsync(ct);
 

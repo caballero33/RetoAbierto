@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { listarMisPostulaciones } from '../../api/postulaciones';
+import { listarMisPostulaciones, retirarPostulacion } from '../../api/postulaciones';
 import { mensajeError } from '../../api/client';
 import EstadoBadge from '../../components/EstadoBadge';
 import type { Postulacion } from '../../types/retos';
@@ -11,6 +11,7 @@ export default function MisPostulacionesPage() {
   const [items, setItems] = useState<Postulacion[]>([]);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
+  const [retirandoId, setRetirandoId] = useState<string | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -40,6 +41,20 @@ export default function MisPostulacionesPage() {
       activo = false;
     };
   }, []);
+
+  const handleRetirar = async (postulacionId: string) => {
+    setError('');
+    setRetirandoId(postulacionId);
+    try {
+      await retirarPostulacion(postulacionId);
+      const resultado = await listarMisPostulaciones();
+      setItems(resultado);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setRetirandoId(null);
+    }
+  };
 
   return (
     <section>
@@ -92,10 +107,20 @@ export default function MisPostulacionesPage() {
                 {new Date(postulacion.fechaPostulacion).toLocaleDateString('es-HN')}
               </small>
 
-              <div style={{ marginTop: 12 }}>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginTop: 12, flexWrap: 'wrap' }}>
                 <Link to={'/retos/' + postulacion.retoId}>
                   Ver reto
                 </Link>
+
+                {(postulacion.estado === 'Enviada' || postulacion.estado === 'EnRevision') && (
+                  <button
+                    className="btn gold"
+                    disabled={retirandoId === postulacion.id}
+                    onClick={() => handleRetirar(postulacion.id)}
+                  >
+                    {retirandoId === postulacion.id ? 'Retirando...' : 'Retirar postulación'}
+                  </button>
+                )}
               </div>
             </article>
           ))}
