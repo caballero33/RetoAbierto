@@ -1,0 +1,291 @@
+
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { obtenerReto, cambiarEstadoReto } from '../../api/retos';
+import { crearEquipo } from '../../api/equipos';
+import { crearPostulacion } from '../../api/postulaciones';
+import { mensajeError } from '../../api/client';
+import { useAuth } from '../../auth/AuthContext';
+import EstadoBadge from '../../components/EstadoBadge';
+import type { Reto, Equipo } from '../../types/retos';
+
+export default function RetoDetallePage() {
+  const { id } = useParams<{ id: string }>();
+  const { sesion } = useAuth();
+  const rol = sesion?.usuario.rol;
+
+  const [reto, setReto] = useState<Reto>();
+  const [equipo, setEquipo] = useState<Equipo>();
+  const [nombreEquipo, setNombreEquipo] = useState('');
+  const [propuesta, setPropuesta] = useState('');
+  const [cargando, setCargando] = useState(true);
+  const [procesando, setProcesando] = useState(false);
+  const [error, setError] = useState('');
+  const [ok, setOk] = useState('');
+
+  useEffect(() => {
+    let activo = true;
+
+    const cargarReto = async () => {
+      if (!id) {
+        setError('No se proporcionó el identificador del reto.');
+        setCargando(false);
+        return;
+      }
+
+      try {
+        const resultado = await obtenerReto(id);
+
+        if (activo) {
+          setReto(resultado);
+          setError('');
+        }
+      } catch (e) {
+        if (activo) {
+          setError(mensajeError(e));
+        }
+      } finally {
+        if (activo) {
+          setCargando(false);
+        }
+      }
+    };
+
+    cargarReto();
+
+    return () => {
+      activo = false;
+    };
+  }, [id]);
+
+  const ejecutarAccion = async (accion: () => Promise<unknown>) => {
+    setError('');
+    setOk('');
+    setProcesando(true);
+
+    try {
+      await accion();
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setProcesando(false);
+    }
+  };
+
+  const publicarReto = async () => {
+    if (!reto) return;
+
+    await ejecutarAccion(async () => {
+      await cambiarEstadoReto(reto.id, 'Abierto');
+      const actualizado = await obtenerReto(reto.id);
+      setReto(actualizado);
+      setOk('El reto se publicó correctamente.');
+    });
+  };
+
+  const crearMiEquipo = async () => {
+    if (!reto || !nombreEquipo.trim()) return;
+
+    await ejecutarAccion(async () => {
+      const nuevoEquipo = await crearEquipo(reto.id, nombreEquipo.trim());
+      setEquipo(nuevoEquipo);
+      setOk('Tu equipo se creó correctamente. Ahora puedes enviar tu postulación.');
+    });
+  };
+
+  const enviarPostulacion = async () => {
+    if (!reto || !equipo || propuesta.trim().length < 50) return;
+
+    await ejecutarAccion(async () => {
+      await crearPostulacion(reto.id, {
+        equipoId: equipo.id,
+        propuesta: propuesta.trim(),
+      });
+
+      setOk('Tu postulación fue enviada correctamente.');
+      setPropuesta('');
+    });
+  };
+
+  if (cargando) {
+    return <p>Cargando información del reto...</p>;
+  }
+
+  if (error && !reto) {
+    return (
+      <section>
+        <p className="err">{error}</p>
+        <Link to="/retos">Volver a los retos</Link>
+      </section>
+    );
+  }
+
+  if (!reto) {
+    return <p>No se encontró el reto solicitado.</p>;
+  }
+
+  return (
+    <section>
+      <div style={{ marginBottom: 20 }}>
+        <Link to="/retos">← Volver a los retos</Link>
+      </div>
+
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 12,
+        flexWrap: 'wrap',
+        marginBottom: 16,
+      }}>
+        <h1>{reto.titulo}</h1>
+        <EstadoBadge estado={reto.estado} />
+      </div>
+
+      <p>
+        <strong>Empresa:</strong> {reto.empresaNombre}
+      </p>
+
+      <p>
+        <strong>Fecha límite:</strong>{' '}
+        {new Date(reto.fechaLimite).toLocaleDateString('es-HN')}
+      </p>
+
+      <p>
+        <strong>Horas estimadas:</strong> {reto.horasEstimadas} horas
+      </p>
+
+      <p>
+        <strong>Máximo de integrantes:</strong> {reto.maxIntegrantes}
+      </p>
+
+      <div className="card" style={{ marginTop: 20 }}>
+        <h2>Descripción</h2>
+        <p>{reto.descripcion}</p>
+
+        <h2>Entregables</h2>
+        <p>{reto.entregables}</p>
+
+        <h2>Habilidades requeridas</h2>
+
+        {reto.habilidades.length === 0 ? (
+          <p>No se especificaron habilidades.</p>
+        ) : (
+          <ul>
+            {reto.habilidades.map((habilidad) => (
+              <li key={habilidad.habilidadId}>
+                {habilidad.nombre ?? habilidad.habilidadId}
+                {' '}— Nivel requerido: {habilidad.nivelRequerido}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {error && <p className="err">{error}</p>}
+      {ok && <p>{ok}</p>}
+
+      {rol === 'AdminEmpresa' && (
+        <div style={{
+          display: 'flex',
+          gap: 12,
+          flexWrap: 'wrap',
+          marginTop: 20,
+        }}>
+          {reto.estado === 'Borrador' && (
+            <button
+              className="btn"
+              disabled={procesando}
+              onClick={publicarReto}
+            >
+              {procesando ? 'Publicando...' : 'Publicar reto'}
+            </button>
+          )}
+
+          <Link
+            to={'/retos/' + reto.id + '/postulaciones'}
+            className="btn"
+          >
+            Ver postulaciones
+          </Link>
+        </div>
+      )}
+
+      {rol === 'Evaluador' && (
+        <div style={{ marginTop: 20 }}>
+          <Link
+            to={'/retos/' + reto.id + '/postulaciones'}
+            className="btn"
+          >
+            Ver postulaciones
+          </Link>
+        </div>
+      )}
+
+      {rol === 'Estudiante' && reto.estado === 'Abierto' && (
+        <div className="card" style={{
+          marginTop: 24,
+          display: 'grid',
+          gap: 16,
+        }}>
+          {!equipo ? (
+            <>
+              <h2>Crear equipo</h2>
+              <p>
+                Crea tu equipo para participar en este reto.
+                Quedarás registrado como líder.
+              </p>
+
+              <div>
+                <label htmlFor="nombreEquipo">Nombre del equipo</label>
+                <input
+                  id="nombreEquipo"
+                  className="input"
+                  placeholder="Escribe el nombre del equipo"
+                  value={nombreEquipo}
+                  onChange={(e) => setNombreEquipo(e.target.value)}
+                />
+              </div>
+
+              <button
+                className="btn"
+                disabled={!nombreEquipo.trim() || procesando}
+                onClick={crearMiEquipo}
+              >
+                {procesando ? 'Creando...' : 'Crear equipo'}
+              </button>
+            </>
+          ) : (
+            <>
+              <h2>Enviar postulación</h2>
+              <p>
+                Equipo: <strong>{equipo.nombre}</strong>
+              </p>
+
+              <div>
+                <label htmlFor="propuesta">Describe tu propuesta</label>
+                <textarea
+                  id="propuesta"
+                  className="input"
+                  rows={5}
+                  placeholder="Explica cómo tu equipo resolverá el reto..."
+                  value={propuesta}
+                  onChange={(e) => setPropuesta(e.target.value)}
+                />
+                <small>{propuesta.trim().length}/50 caracteres mínimos</small>
+              </div>
+
+              <button
+                className="btn"
+                disabled={propuesta.trim().length < 50 || procesando}
+                onClick={enviarPostulacion}
+              >
+                {procesando ? 'Enviando...' : 'Enviar postulación'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
