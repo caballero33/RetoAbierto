@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
 import { mensajeError } from '../../api/client';
 
@@ -41,6 +41,9 @@ export default function LoginPage() {
           {errors.password && <span className="err">{errors.password.message}</span>}
           {error && <span className="err">{error}</span>}
           <button className="btn" disabled={isSubmitting}>{isSubmitting ? 'Ingresando...' : 'Entrar'}</button>
+          <small style={{ textAlign: 'center' }}>
+            ¿Eres empresa? <Link to="/registro-empresa">Registra tu cuenta</Link>
+          </small>
         </form>
       </div>
     </div>

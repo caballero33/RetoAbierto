@@ -1,16 +1,23 @@
 
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { obtenerReto, cambiarEstadoReto } from '../../api/retos';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  cambiarEstadoReto,
+  eliminarReto,
+  obtenerRecomendaciones,
+  obtenerReto,
+} from '../../api/retos';
 import { crearEquipo, obtenerEquipo } from '../../api/equipos';
 import { crearPostulacion } from '../../api/postulaciones';
 import { mensajeError } from '../../api/client';
 import { useAuth } from '../../auth/useAuth';
 import EstadoBadge from '../../components/EstadoBadge';
-import type { Reto, Equipo } from '../../types/retos';
+import type { Equipo, Reto, RetoEstado } from '../../types/retos';
+import type { RecomendacionDto } from '../../types/plataforma';
 
 export default function RetoDetallePage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { sesion } = useAuth();
   const rol = sesion?.usuario.rol;
   const estudianteId = sesion?.usuario.estudianteId;
@@ -18,6 +25,7 @@ export default function RetoDetallePage() {
 
   const [reto, setReto] = useState<Reto>();
   const [equipo, setEquipo] = useState<Equipo>();
+  const [recomendaciones, setRecomendaciones] = useState<RecomendacionDto[] | null>(null);
   const [nombreEquipo, setNombreEquipo] = useState('');
   const [propuesta, setPropuesta] = useState('');
   const [cargando, setCargando] = useState(true);
@@ -88,14 +96,32 @@ export default function RetoDetallePage() {
     }
   };
 
-  const publicarReto = async () => {
+  const cambiarEstado = async (nuevoEstado: RetoEstado, mensaje: string) => {
     if (!reto) return;
 
     await ejecutarAccion(async () => {
-      await cambiarEstadoReto(reto.id, 'Abierto');
+      await cambiarEstadoReto(reto.id, nuevoEstado);
       const actualizado = await obtenerReto(reto.id);
       setReto(actualizado);
-      setOk('El reto se publicó correctamente.');
+      setOk(mensaje);
+    });
+  };
+
+  const borrarReto = async () => {
+    if (!reto) return;
+
+    await ejecutarAccion(async () => {
+      await eliminarReto(reto.id);
+      navigate('/retos');
+    });
+  };
+
+  const cargarRecomendaciones = async () => {
+    if (!reto) return;
+
+    await ejecutarAccion(async () => {
+      const lista = await obtenerRecomendaciones(reto.id, 10);
+      setRecomendaciones(lista);
     });
   };
 
@@ -212,32 +238,112 @@ export default function RetoDetallePage() {
           marginTop: 20,
         }}>
           {reto.estado === 'Borrador' && (
+            <>
+              <button
+                className="btn"
+                disabled={procesando}
+                onClick={() => void cambiarEstado('Abierto', 'El reto se publicó correctamente.')}
+              >
+                {procesando ? 'Procesando...' : 'Publicar reto'}
+              </button>
+              <button
+                className="btn gold"
+                disabled={procesando}
+                onClick={() => void borrarReto()}
+              >
+                Eliminar borrador
+              </button>
+            </>
+          )}
+
+          {reto.estado === 'Abierto' && (
             <button
               className="btn"
               disabled={procesando}
-              onClick={publicarReto}
+              onClick={() => void cambiarEstado('EnCurso', 'El reto pasó a En curso.')}
             >
-              {procesando ? 'Publicando...' : 'Publicar reto'}
+              Iniciar ejecución
+            </button>
+          )}
+
+          {reto.estado === 'EnCurso' && (
+            <button
+              className="btn"
+              disabled={procesando}
+              onClick={() => void cambiarEstado('Cerrado', 'El reto fue cerrado.')}
+            >
+              Cerrar reto
+            </button>
+          )}
+
+          {(reto.estado === 'Borrador' || reto.estado === 'Abierto' || reto.estado === 'EnCurso') && (
+            <button
+              className="btn gold"
+              disabled={procesando}
+              onClick={() => void cambiarEstado('Cancelado', 'El reto fue cancelado.')}
+            >
+              Cancelar reto
             </button>
           )}
 
           <Link
             to={'/retos/' + reto.id + '/postulaciones'}
             className="btn"
+            style={{ textDecoration: 'none' }}
           >
             Ver postulaciones
           </Link>
+
+          <button
+            className="btn"
+            disabled={procesando}
+            onClick={() => void cargarRecomendaciones()}
+          >
+            Ver estudiantes recomendados (Matching)
+          </button>
         </div>
       )}
 
       {rol === 'Evaluador' && (
-        <div style={{ marginTop: 20 }}>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 20 }}>
           <Link
             to={'/retos/' + reto.id + '/postulaciones'}
             className="btn"
+            style={{ textDecoration: 'none' }}
           >
             Ver postulaciones
           </Link>
+          <button
+            className="btn"
+            disabled={procesando}
+            onClick={() => void cargarRecomendaciones()}
+          >
+            Ver estudiantes recomendados (Matching)
+          </button>
+        </div>
+      )}
+
+      {(rol === 'AdminEmpresa' || rol === 'Evaluador') && recomendaciones !== null && (
+        <div className="card" style={{ marginTop: 20, display: 'grid', gap: 12 }}>
+          <h2>Estudiantes recomendados</h2>
+          {recomendaciones.length === 0 ? (
+            <p>No hay estudiantes activos con perfil compatible todavía.</p>
+          ) : (
+            <div className="grid">
+              {recomendaciones.map((rec) => (
+                <article key={rec.estudianteId} className="card" style={{ display: 'grid', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <strong>{rec.nombre}</strong>
+                    <span className="badge">{rec.puntajeTotal.toFixed(1)} pts</span>
+                  </div>
+                  <small>{rec.carrera}</small>
+                  <small>
+                    Habilidades: {rec.desglose.habilidades.puntaje.toFixed(1)} · Disponibilidad: {rec.desglose.disponibilidad.horasDisponibles}h / {rec.desglose.disponibilidad.horasRequeridas}h · Experiencia: {rec.desglose.experiencia.puntaje.toFixed(1)}
+                  </small>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

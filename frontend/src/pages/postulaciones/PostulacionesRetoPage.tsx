@@ -1,11 +1,12 @@
 
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import {
   listarPostulacionesPorReto,
   cambiarEstadoPostulacion,
 } from '../../api/postulaciones';
+import { crearAsignacion } from '../../api/asignaciones';
 import { mensajeError } from '../../api/client';
 import { useAuth } from '../../auth/useAuth';
 import EstadoBadge from '../../components/EstadoBadge';
@@ -16,12 +17,16 @@ import type {
 
 export default function PostulacionesRetoPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { sesion } = useAuth();
 
   const esAdminEmpresa = sesion?.usuario.rol === 'AdminEmpresa';
 
   const [items, setItems] = useState<Postulacion[]>([]);
   const [estado, setEstado] = useState<PostulacionEstado | ''>('');
+  const [asignandoId, setAsignandoId] = useState<string | null>(null);
+  const [fechaInicio, setFechaInicio] = useState('');
+  const [fechaFin, setFechaFin] = useState('');
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(true);
   const [actualizando, setActualizando] = useState(false);
@@ -80,6 +85,20 @@ export default function PostulacionesRetoPage() {
       );
 
       setItems(resultado);
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setActualizando(false);
+    }
+  };
+
+  const handleCrearAsignacion = async (postulacionId: string) => {
+    if (!fechaInicio || !fechaFin) return;
+    setActualizando(true);
+    setError('');
+    try {
+      const asignacion = await crearAsignacion(postulacionId, { fechaInicio, fechaFin });
+      navigate(`/asignaciones/${asignacion.id}`);
     } catch (e) {
       setError(mensajeError(e));
     } finally {
@@ -209,6 +228,61 @@ export default function PostulacionesRetoPage() {
                         </button>
                       </>
                     )}
+
+                  {postulacion.estado === 'Aceptada' && (
+                    <div style={{ display: 'grid', gap: 8, width: '100%' }}>
+                      {asignandoId === postulacion.id ? (
+                        <div className="card" style={{ display: 'grid', gap: 8 }}>
+                          <label htmlFor={`fi-${postulacion.id}`}>Fecha de inicio</label>
+                          <input
+                            id={`fi-${postulacion.id}`}
+                            className="input"
+                            type="date"
+                            value={fechaInicio}
+                            onChange={(e) => setFechaInicio(e.target.value)}
+                          />
+                          <label htmlFor={`ff-${postulacion.id}`}>Fecha de fin</label>
+                          <input
+                            id={`ff-${postulacion.id}`}
+                            className="input"
+                            type="date"
+                            value={fechaFin}
+                            onChange={(e) => setFechaFin(e.target.value)}
+                          />
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <button
+                              className="btn"
+                              disabled={actualizando || !fechaInicio || !fechaFin}
+                              onClick={() => void handleCrearAsignacion(postulacion.id)}
+                            >
+                              Confirmar asignación
+                            </button>
+                            <button
+                              className="btn gold"
+                              type="button"
+                              onClick={() => setAsignandoId(null)}
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                          <button
+                            className="btn"
+                            onClick={() => {
+                              setAsignandoId(postulacion.id);
+                              setFechaInicio('');
+                              setFechaFin('');
+                            }}
+                          >
+                            Crear asignación
+                          </button>
+                          <Link to="/asignaciones">Ir a asignaciones</Link>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </article>

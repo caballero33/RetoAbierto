@@ -1,24 +1,11 @@
-
 import type { RetoEstado, PostulacionEstado } from '../types/retos';
+import type { AsignacionEstado, BecaEstado, MetaEstado } from '../types/plataforma';
 
-type Estado = RetoEstado | PostulacionEstado;
+type Estado = RetoEstado | PostulacionEstado | AsignacionEstado | MetaEstado | BecaEstado;
 
 interface EstadoBadgeProps {
   estado: Estado;
 }
-
-const estilos: Record<Estado, string> = {
-  Borrador: 'badge',
-  Abierto: 'badge',
-  EnCurso: 'badge',
-  Cerrado: 'badge',
-  Cancelado: 'badge',
-  Enviada: 'badge',
-  EnRevision: 'badge',
-  Aceptada: 'badge',
-  Rechazada: 'badge',
-  Retirada: 'badge',
-};
 
 const etiquetas: Record<Estado, string> = {
   Borrador: 'Borrador',
@@ -31,12 +18,15 @@ const etiquetas: Record<Estado, string> = {
   Aceptada: 'Aceptada',
   Rechazada: 'Rechazada',
   Retirada: 'Retirada',
+  Completada: 'Completada',
+  Cancelada: 'Cancelada',
+  Pendiente: 'Pendiente',
+  EnProgreso: 'En progreso',
+  Cumplida: 'Cumplida',
+  Validada: 'Validada',
+  Finalizada: 'Finalizada',
 };
 
 export default function EstadoBadge({ estado }: EstadoBadgeProps) {
-  return (
-    <span className={estilos[estado]}>
-      {etiquetas[estado]}
-    </span>
-  );
+  return <span className="badge">{etiquetas[estado] ?? estado}</span>;
 }
