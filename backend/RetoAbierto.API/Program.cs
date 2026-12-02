@@ -19,6 +19,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 Env.Load();
 
+var renderPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(renderPort))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{renderPort}");
+}
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -60,6 +66,7 @@ builder.Services.AddAuthorization();
 
 var corsExtra = builder.Configuration["Cors:AllowedOrigins"]?
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(o => o.TrimEnd('/'))
     ?? Array.Empty<string>();
 
 var corsOrigins = new[] { "http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173" }
@@ -116,7 +123,7 @@ var app = builder.Build();
 
 app.UseMiddleware<ExceptionMiddleware>();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || builder.Configuration.GetValue("EnableOpenApi", true))
 {
     app.UseSwagger(options =>
     {
@@ -134,6 +141,7 @@ app.UseCors("CorsPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 
 using (var scope = app.Services.CreateScope())
