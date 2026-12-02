@@ -35,14 +35,14 @@ services:
       JwtSettings__Audience: ${JWT_AUDIENCE}
       JwtSettings__ExpiryHours: 8
     ports:
-      - "5000:8080"
+      - "${API_HOST_PORT:-5001}:8080"
 
   frontend-retoabierto:
     build:
       context: ../frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: http://localhost:5000
+        VITE_API_URL: ""
     image: retoabierto-frontend
     container_name: frontend-retoabierto
     restart: unless-stopped
