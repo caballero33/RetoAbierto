@@ -1,5 +1,6 @@
 using FluentValidation;
 using RetoAbierto.Application.Common.Exceptions;
+using RetoAbierto.Application.Common.Helpers;
 using RetoAbierto.Application.Common.Interfaces;
 using RetoAbierto.Domain.Entities;
 using RetoAbierto.Domain.Enums;
@@ -88,8 +89,8 @@ namespace RetoAbierto.Application.Features.Becas.Services
             var beca = new Beca
             {
                 EstudianteId = request.EstudianteId,
-                FechaInicio = request.FechaInicio,
-                FechaFin = request.FechaFin,
+                FechaInicio = DateTimeUtc.Normalize(request.FechaInicio),
+                FechaFin = DateTimeUtc.Normalize(request.FechaFin),
                 Estado = BecaEstado.Pendiente
             };
             await _context.AddAsync(beca, ct);

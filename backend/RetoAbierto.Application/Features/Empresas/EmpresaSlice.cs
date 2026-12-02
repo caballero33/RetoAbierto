@@ -252,7 +252,8 @@ namespace RetoAbierto.Application.Features.Empresas.Services
 
             if (request.Activo.HasValue && !request.Activo.Value)
             {
-                if (usuarioActualId == usuarioObjetivoId && relacion.Rol.Nombre == RolesConstantes.AdminEmpresa)
+                var rolNombre = _context.Roles.Where(r => r.Id == relacion.RolId).Select(r => r.Nombre).FirstOrDefault();
+                if (usuarioActualId == usuarioObjetivoId && rolNombre == RolesConstantes.AdminEmpresa)
                 {
                     var otrosAdmins = _context.EmpresaUsuarios
                         .Count(eu => eu.EmpresaId == empresaId && eu.Activo && eu.Rol.Nombre == RolesConstantes.AdminEmpresa && eu.UsuarioId != usuarioActualId);

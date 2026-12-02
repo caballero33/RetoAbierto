@@ -1,5 +1,6 @@
 using FluentValidation;
 using RetoAbierto.Application.Common.Exceptions;
+using RetoAbierto.Application.Common.Helpers;
 using RetoAbierto.Application.Common.Interfaces;
 using RetoAbierto.Domain.Entities;
 using RetoAbierto.Domain.Enums;
@@ -149,13 +150,16 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
             if (asignacion == null)
                 throw new NotFoundException("Asignación no encontrada.");
 
+            if (asignacion.Estado != AsignacionEstado.EnCurso)
+                throw new ConflictException("Solo se pueden crear metas en asignaciones en curso.");
+
             var meta = new Meta
             {
                 EmpresaId = empresaId,
                 AsignacionId = asignacionId,
                 Titulo = request.Titulo,
                 Descripcion = request.Descripcion,
-                FechaLimite = request.FechaLimite,
+                FechaLimite = DateTimeUtc.Normalize(request.FechaLimite),
                 Estado = MetaEstado.Pendiente
             };
             await _context.AddAsync(meta, ct);
@@ -216,6 +220,14 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
             if (!esParteDelEquipo)
                 throw new ForbiddenException("El estudiante no pertenece al equipo asignado a esta meta.");
 
+            var estadoAsignacion = _context.Asignaciones
+                .Where(a => a.Id == meta.AsignacionId)
+                .Select(a => a.Estado)
+                .FirstOrDefault();
+
+            if (estadoAsignacion != AsignacionEstado.EnCurso)
+                throw new ConflictException("Solo se pueden registrar avances en asignaciones en curso.");
+
             // CORRECCIÓN DE COMPATIBILIDAD: antes se leía estudiante.Usuario.Nombre sin cargar Usuario.
             // La prueba de avances detectó una referencia nula. Ahora se consulta directamente el nombre,
             // conservando la comprobación anterior de pertenencia a la asignación.
@@ -272,7 +284,11 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
             if (!esParteDelEquipo)
                 throw new ForbiddenException("El estudiante no forma parte del equipo de esta asignación.");
 
-            if (request.Fecha < asignacion.FechaInicio.Date || request.Fecha > asignacion.FechaFin.Date)
+            if (asignacion.Estado != AsignacionEstado.EnCurso)
+                throw new ConflictException("Solo se pueden registrar horas en asignaciones en curso.");
+
+            var fechaUtc = DateTimeUtc.Normalize(request.Fecha);
+            if (fechaUtc.Date < asignacion.FechaInicio.Date || fechaUtc.Date > asignacion.FechaFin.Date)
                 throw new ConflictException("La fecha debe encontrarse dentro del rango de la asignación.");
 
             // CORRECCIÓN DE COMPATIBILIDAD: el registro de horas tenía el mismo acceso a Usuario no cargado.
@@ -285,7 +301,7 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
                 EmpresaId = asignacion.EmpresaId,
                 AsignacionId = asignacionId,
                 EstudianteId = estudianteId,
-                Fecha = request.Fecha,
+                Fecha = fechaUtc,
                 Horas = request.Horas,
                 Descripcion = request.Descripcion
             };

@@ -1,5 +1,6 @@
 using FluentValidation;
 using RetoAbierto.Application.Common.Exceptions;
+using RetoAbierto.Application.Common.Helpers;
 using RetoAbierto.Application.Common.Interfaces;
 using RetoAbierto.Application.Common.Models;
 using RetoAbierto.Domain.Entities;
@@ -212,7 +213,11 @@ namespace RetoAbierto.Application.Features.Retos.Services
                 throw new NotFoundException("Reto no encontrado.");
 
             if (rol == RolesConstantes.Estudiante && reto.Estado != RetoEstado.Abierto)
-                throw new ForbiddenException("El estudiante solo puede visualizar retos en estado Abierto.");
+            {
+                var participaEnReto = _context.EquipoIntegrantes.Any(ei => ei.Equipo.RetoId == reto.Id);
+                if (!participaEnReto)
+                    throw new ForbiddenException("El estudiante solo puede visualizar retos en estado Abierto.");
+            }
 
             if (empresaId.HasValue && reto.EmpresaId != empresaId.Value && rol != RolesConstantes.AdminPlataforma && rol != RolesConstantes.Estudiante)
                 throw new ForbiddenException("No tiene permiso para visualizar este reto.");
@@ -256,7 +261,7 @@ namespace RetoAbierto.Application.Features.Retos.Services
                 Entregables = request.Entregables,
                 MaxIntegrantes = request.MaxIntegrantes,
                 HorasEstimadas = request.HorasEstimadas,
-                FechaLimite = request.FechaLimite,
+                FechaLimite = DateTimeUtc.Normalize(request.FechaLimite),
                 Estado = RetoEstado.Borrador,
                 FechaCreacion = DateTime.UtcNow
             };
@@ -294,7 +299,7 @@ namespace RetoAbierto.Application.Features.Retos.Services
             reto.Entregables = request.Entregables;
             reto.MaxIntegrantes = request.MaxIntegrantes;
             reto.HorasEstimadas = request.HorasEstimadas;
-            reto.FechaLimite = request.FechaLimite;
+            reto.FechaLimite = DateTimeUtc.Normalize(request.FechaLimite);
 
             await _context.SaveChangesAsync(ct);
 

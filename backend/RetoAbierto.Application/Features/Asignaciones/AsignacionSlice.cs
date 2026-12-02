@@ -1,5 +1,6 @@
 using FluentValidation;
 using RetoAbierto.Application.Common.Exceptions;
+using RetoAbierto.Application.Common.Helpers;
 using RetoAbierto.Application.Common.Interfaces;
 using RetoAbierto.Domain.Entities;
 using RetoAbierto.Domain.Enums;
@@ -12,17 +13,33 @@ namespace RetoAbierto.Application.Features.Asignaciones.DTOs
         public DateTime FechaFin { get; set; }
     }
 
+    public class IntegranteAsignacionDto
+    {
+        public Guid EstudianteId { get; set; }
+        public string Nombre { get; set; } = string.Empty;
+        public string Carrera { get; set; } = string.Empty;
+        public bool EsLider { get; set; }
+    }
+
     public class AsignacionResponse
     {
         public Guid Id { get; set; }
         public Guid PostulacionId { get; set; }
         public Guid RetoId { get; set; }
         public string RetoTitulo { get; set; } = string.Empty;
+        public string EmpresaNombre { get; set; } = string.Empty;
+        public string RetoDescripcion { get; set; } = string.Empty;
+        public string RetoEntregables { get; set; } = string.Empty;
+        public int HorasEstimadas { get; set; }
         public string EquipoNombre { get; set; } = string.Empty;
+        public string Propuesta { get; set; } = string.Empty;
         public string FechaInicio { get; set; } = string.Empty;
         public string FechaFin { get; set; } = string.Empty;
         public string Estado { get; set; } = string.Empty;
         public int HorasRegistradas { get; set; }
+        public int TotalMetas { get; set; }
+        public int MetasCumplidas { get; set; }
+        public List<IntegranteAsignacionDto> Integrantes { get; set; } = new();
     }
 
     public class CambiarEstadoAsignacionRequest
@@ -97,8 +114,8 @@ namespace RetoAbierto.Application.Features.Asignaciones.Services
             {
                 EmpresaId = empresaId,
                 PostulacionId = postulacionId,
-                FechaInicio = request.FechaInicio,
-                FechaFin = request.FechaFin,
+                FechaInicio = DateTimeUtc.Normalize(request.FechaInicio),
+                FechaFin = DateTimeUtc.Normalize(request.FechaFin),
                 Estado = AsignacionEstado.EnCurso
             };
             await _context.AddAsync(asignacion, ct);
@@ -136,11 +153,15 @@ namespace RetoAbierto.Application.Features.Asignaciones.Services
                 PostulacionId = a.PostulacionId,
                 RetoId = a.Postulacion.RetoId,
                 RetoTitulo = a.Postulacion.Reto.Titulo,
+                EmpresaNombre = a.Empresa.Nombre,
+                HorasEstimadas = a.Postulacion.Reto.HorasEstimadas,
                 EquipoNombre = a.Postulacion.Equipo.Nombre,
                 FechaInicio = a.FechaInicio.ToString("yyyy-MM-dd"),
                 FechaFin = a.FechaFin.ToString("yyyy-MM-dd"),
                 Estado = a.Estado.ToString(),
-                HorasRegistradas = a.RegistrosHoras.Sum(h => h.Horas)
+                HorasRegistradas = a.RegistrosHoras.Sum(h => h.Horas),
+                TotalMetas = a.Metas.Count(),
+                MetasCumplidas = a.Metas.Count(m => m.Estado == MetaEstado.Cumplida)
             }).ToList();
 
             return Task.FromResult(list);
@@ -159,6 +180,20 @@ namespace RetoAbierto.Application.Features.Asignaciones.Services
                 throw new ForbiddenException("El estudiante no participa en esta asignación.");
 
             int horas = _context.RegistroHoras.Where(r => r.AsignacionId == a.Id).Sum(h => (int?)h.Horas) ?? 0;
+            int totalMetas = _context.Metas.Count(m => m.AsignacionId == a.Id);
+            int metasCumplidas = _context.Metas.Count(m => m.AsignacionId == a.Id && m.Estado == MetaEstado.Cumplida);
+            var empresaNombre = _context.Empresas.Where(e => e.Id == a.EmpresaId).Select(e => e.Nombre).FirstOrDefault() ?? string.Empty;
+            var integrantes = _context.EquipoIntegrantes
+                .Where(i => i.EquipoId == a.Postulacion.EquipoId)
+                .OrderByDescending(i => i.EsLider)
+                .Select(i => new IntegranteAsignacionDto
+                {
+                    EstudianteId = i.EstudianteId,
+                    Nombre = i.Estudiante.Usuario.Nombre,
+                    Carrera = i.Estudiante.Carrera,
+                    EsLider = i.EsLider
+                })
+                .ToList();
 
             return Task.FromResult(new AsignacionResponse
             {
@@ -166,11 +201,19 @@ namespace RetoAbierto.Application.Features.Asignaciones.Services
                 PostulacionId = a.PostulacionId,
                 RetoId = a.Postulacion.RetoId,
                 RetoTitulo = a.Postulacion.Reto.Titulo,
+                EmpresaNombre = empresaNombre,
+                RetoDescripcion = a.Postulacion.Reto.Descripcion,
+                RetoEntregables = a.Postulacion.Reto.Entregables,
+                HorasEstimadas = a.Postulacion.Reto.HorasEstimadas,
                 EquipoNombre = a.Postulacion.Equipo.Nombre,
+                Propuesta = a.Postulacion.Propuesta,
                 FechaInicio = a.FechaInicio.ToString("yyyy-MM-dd"),
                 FechaFin = a.FechaFin.ToString("yyyy-MM-dd"),
                 Estado = a.Estado.ToString(),
-                HorasRegistradas = horas
+                HorasRegistradas = horas,
+                TotalMetas = totalMetas,
+                MetasCumplidas = metasCumplidas,
+                Integrantes = integrantes
             });
         }
 
@@ -182,6 +225,9 @@ namespace RetoAbierto.Application.Features.Asignaciones.Services
             var asignacion = _context.Asignaciones.FirstOrDefault(a => a.Id == asignacionId && a.EmpresaId == empresaId);
             if (asignacion == null)
                 throw new NotFoundException("Asignación no encontrada.");
+
+            if (asignacion.Estado != AsignacionEstado.EnCurso)
+                throw new ConflictException($"No se puede cambiar el estado de una asignación que ya está en estado {asignacion.Estado}.");
 
             asignacion.Estado = nuevoEstado;
             await _context.SaveChangesAsync(ct);

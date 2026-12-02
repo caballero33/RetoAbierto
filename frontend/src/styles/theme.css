@@ -1,0 +1,36 @@
+:root { --ink:#0B1F3A; --teal:#1B7F79; --gold:#D98E1F; --paper:#F6F4EF; --line:#E2DED3; --mut:#5B677A; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink); font-family:Manrope,system-ui,sans-serif; }
+h1,h2,h3 { font-family:Fraunces,serif; }
+
+.shell { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+.side { background:var(--ink); color:#fff; padding:24px 16px; display:flex; flex-direction:column; gap:4px; }
+.brand { font:700 22px Fraunces,serif; margin-bottom:24px; }
+.brand b { color:var(--gold); }
+.side a { color:#B8C5D9; text-decoration:none; padding:10px 12px; border-radius:8px; font-weight:600; }
+.side a.active, .side a:hover { background:rgba(255,255,255,.1); color:#fff; }
+.user { margin-top:auto; font-size:13px; color:#B8C5D9; }
+.content { padding:32px; max-width:1100px; }
+
+.card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:18px; }
+.btn { background:var(--teal); color:#fff; border:0; border-radius:10px; padding:10px 18px; font-weight:700; cursor:pointer; }
+.btn:hover { filter:brightness(1.1); }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.btn.gold { background:var(--gold); color:#1a1000; }
+.input { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; background:#fff; color:var(--ink); }
+.err { color:#B3261E; font-size:13px; }
+.badge { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; background:#E6F2F1; color:var(--teal); }
+
+.login { min-height:100vh; display:grid; grid-template-columns:1.1fr 1fr; }
+.login .hero { background:var(--ink); color:#fff; padding:64px; display:flex; flex-direction:column; justify-content:center; }
+.login .hero h1 { font-size:44px; line-height:1.1; }
+.login .hero em { color:var(--gold); font-style:normal; }
+.login .form { display:flex; align-items:center; justify-content:center; padding:32px; }
+.login .form form { width:100%; max-width:360px; display:grid; gap:14px; }
+
+@media (max-width:800px) {
+  .shell, .login { grid-template-columns:1fr; }
+  .side { flex-direction:row; flex-wrap:wrap; }
+  .login .hero { padding:32px; }
+}
