@@ -81,6 +81,9 @@ export default function AsignacionDetallePage() {
         setHoras(hrs);
         setEvaluaciones(evals);
         setAvancesPorMeta(Object.fromEntries(avancesEntries));
+        const hoy = new Date().toISOString().slice(0, 10);
+        const fechaPorDefecto = hoy >= asig.fechaInicio && hoy <= asig.fechaFin ? hoy : asig.fechaInicio;
+        setHoraFecha((prev) => prev || fechaPorDefecto);
         setError('');
       } catch (e) {
         if (activo) setError(mensajeError(e));
@@ -220,14 +223,64 @@ export default function AsignacionDetallePage() {
         <Link to="/asignaciones">← Volver a asignaciones</Link>
       </div>
 
-      <div className="card" style={{ display: 'grid', gap: 8 }}>
+      <div className="card" style={{ display: 'grid', gap: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <h1>{asignacion.retoTitulo}</h1>
           <EstadoBadge estado={asignacion.estado} />
         </div>
-        <p><strong>Equipo:</strong> {asignacion.equipoNombre}</p>
-        <p><strong>Período:</strong> {asignacion.fechaInicio} → {asignacion.fechaFin}</p>
-        <p><strong>Total de horas registradas:</strong> {asignacion.horasRegistradas} h</p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+          {asignacion.empresaNombre && (
+            <div><strong>Empresa:</strong> {asignacion.empresaNombre}</div>
+          )}
+          <div><strong>Equipo:</strong> {asignacion.equipoNombre}</div>
+          <div><strong>Período:</strong> {asignacion.fechaInicio} → {asignacion.fechaFin}</div>
+          <div>
+            <strong>Horas registradas:</strong> {asignacion.horasRegistradas}
+            {asignacion.horasEstimadas ? ` / ${asignacion.horasEstimadas} h` : ' h'}
+          </div>
+          <div>
+            <strong>Metas cumplidas:</strong> {asignacion.metasCumplidas ?? metas.filter((m) => m.estado === 'Cumplida').length} / {asignacion.totalMetas ?? metas.length}
+          </div>
+          <div>
+            <Link to={`/retos/${asignacion.retoId}`}>Ver detalle del reto</Link>
+          </div>
+        </div>
+
+        {asignacion.retoDescripcion && (
+          <div>
+            <strong>Descripción del reto:</strong>
+            <p style={{ margin: '4px 0' }}>{asignacion.retoDescripcion}</p>
+          </div>
+        )}
+
+        {asignacion.retoEntregables && (
+          <div>
+            <strong>Entregables esperados:</strong>
+            <p style={{ margin: '4px 0' }}>{asignacion.retoEntregables}</p>
+          </div>
+        )}
+
+        {asignacion.propuesta && (
+          <div>
+            <strong>Propuesta aceptada del equipo:</strong>
+            <p style={{ margin: '4px 0' }}>{asignacion.propuesta}</p>
+          </div>
+        )}
+
+        {asignacion.integrantes && asignacion.integrantes.length > 0 && (
+          <div>
+            <strong>Integrantes del equipo:</strong>
+            <ul style={{ marginTop: 6 }}>
+              {asignacion.integrantes.map((int) => (
+                <li key={int.estudianteId}>
+                  {int.nombre} ({int.carrera}){' '}
+                  {int.esLider && <span className="badge">Líder</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {esAdminEmpresa && asignacion.estado === 'EnCurso' && (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
@@ -241,13 +294,21 @@ export default function AsignacionDetallePage() {
         )}
       </div>
 
+      {asignacion.estado !== 'EnCurso' && (
+        <div className="card">
+          <small>
+            Esta asignación está en estado <strong>{asignacion.estado}</strong>; el registro de nuevas metas, avances y horas está cerrado.
+          </small>
+        </div>
+      )}
+
       {error && <p className="err">{error}</p>}
       {ok && <p style={{ color: '#1B7F79', fontWeight: 600 }}>{ok}</p>}
 
       <div className="card" style={{ display: 'grid', gap: 16 }}>
         <h2>Metas y avances</h2>
 
-        {esEmpresaOEvaluador && (
+        {esEmpresaOEvaluador && asignacion.estado === 'EnCurso' && (
           <form onSubmit={onCrearMeta} style={{ display: 'grid', gap: 10, maxWidth: 540 }}>
             <input
               className="input"
@@ -263,7 +324,9 @@ export default function AsignacionDetallePage() {
               value={metaDesc}
               onChange={(e) => setMetaDesc(e.target.value)}
             />
+            <label htmlFor="metaFecha">Fecha límite de la meta</label>
             <input
+              id="metaFecha"
               className="input"
               type="date"
               value={metaFecha}
@@ -320,7 +383,7 @@ export default function AsignacionDetallePage() {
                   )}
                 </div>
 
-                {esEstudiante && (
+                {esEstudiante && asignacion.estado === 'EnCurso' && (
                   <div style={{ display: 'grid', gap: 8 }}>
                     <textarea
                       className="input"
@@ -353,16 +416,24 @@ export default function AsignacionDetallePage() {
       <div className="card" style={{ display: 'grid', gap: 14 }}>
         <h2>Registro de horas</h2>
 
-        {esEstudiante && (
+        {esEstudiante && asignacion.estado === 'EnCurso' && (
           <form onSubmit={onRegistrarHoras} style={{ display: 'grid', gap: 10, maxWidth: 480 }}>
+            <label htmlFor="horaFecha">
+              Fecha (entre {asignacion.fechaInicio} y {asignacion.fechaFin})
+            </label>
             <input
+              id="horaFecha"
               className="input"
               type="date"
+              min={asignacion.fechaInicio}
+              max={asignacion.fechaFin}
               value={horaFecha}
               onChange={(e) => setHoraFecha(e.target.value)}
               required
             />
+            <label htmlFor="horaCantidad">Horas trabajadas (1 a 24)</label>
             <input
+              id="horaCantidad"
               className="input"
               type="number"
               min={1}

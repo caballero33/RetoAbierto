@@ -213,7 +213,11 @@ namespace RetoAbierto.Application.Features.Retos.Services
                 throw new NotFoundException("Reto no encontrado.");
 
             if (rol == RolesConstantes.Estudiante && reto.Estado != RetoEstado.Abierto)
-                throw new ForbiddenException("El estudiante solo puede visualizar retos en estado Abierto.");
+            {
+                var participaEnReto = _context.EquipoIntegrantes.Any(ei => ei.Equipo.RetoId == reto.Id);
+                if (!participaEnReto)
+                    throw new ForbiddenException("El estudiante solo puede visualizar retos en estado Abierto.");
+            }
 
             if (empresaId.HasValue && reto.EmpresaId != empresaId.Value && rol != RolesConstantes.AdminPlataforma && rol != RolesConstantes.Estudiante)
                 throw new ForbiddenException("No tiene permiso para visualizar este reto.");

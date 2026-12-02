@@ -124,6 +124,7 @@ export default function BecasPage() {
             id="becaFin"
             className="input"
             type="date"
+            min={fechaInicio || undefined}
             value={fechaFin}
             onChange={(e) => setFechaFin(e.target.value)}
             required

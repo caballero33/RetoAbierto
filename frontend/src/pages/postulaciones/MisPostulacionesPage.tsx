@@ -112,6 +112,12 @@ export default function MisPostulacionesPage() {
                   Ver reto
                 </Link>
 
+                {postulacion.estado === 'Aceptada' && (
+                  <Link to="/asignaciones">
+                    Ver asignaciones
+                  </Link>
+                )}
+
                 {(postulacion.estado === 'Enviada' || postulacion.estado === 'EnRevision') && (
                   <button
                     className="btn gold"

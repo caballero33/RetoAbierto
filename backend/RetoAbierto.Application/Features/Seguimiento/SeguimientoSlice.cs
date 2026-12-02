@@ -150,6 +150,9 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
             if (asignacion == null)
                 throw new NotFoundException("Asignación no encontrada.");
 
+            if (asignacion.Estado != AsignacionEstado.EnCurso)
+                throw new ConflictException("Solo se pueden crear metas en asignaciones en curso.");
+
             var meta = new Meta
             {
                 EmpresaId = empresaId,
@@ -217,6 +220,14 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
             if (!esParteDelEquipo)
                 throw new ForbiddenException("El estudiante no pertenece al equipo asignado a esta meta.");
 
+            var estadoAsignacion = _context.Asignaciones
+                .Where(a => a.Id == meta.AsignacionId)
+                .Select(a => a.Estado)
+                .FirstOrDefault();
+
+            if (estadoAsignacion != AsignacionEstado.EnCurso)
+                throw new ConflictException("Solo se pueden registrar avances en asignaciones en curso.");
+
             // CORRECCIÓN DE COMPATIBILIDAD: antes se leía estudiante.Usuario.Nombre sin cargar Usuario.
             // La prueba de avances detectó una referencia nula. Ahora se consulta directamente el nombre,
             // conservando la comprobación anterior de pertenencia a la asignación.
@@ -272,6 +283,9 @@ namespace RetoAbierto.Application.Features.Seguimiento.Services
             var esParteDelEquipo = asignacion.Postulacion.Equipo.Integrantes.Any(i => i.EstudianteId == estudianteId);
             if (!esParteDelEquipo)
                 throw new ForbiddenException("El estudiante no forma parte del equipo de esta asignación.");
+
+            if (asignacion.Estado != AsignacionEstado.EnCurso)
+                throw new ConflictException("Solo se pueden registrar horas en asignaciones en curso.");
 
             var fechaUtc = DateTimeUtc.Normalize(request.Fecha);
             if (fechaUtc.Date < asignacion.FechaInicio.Date || fechaUtc.Date > asignacion.FechaFin.Date)

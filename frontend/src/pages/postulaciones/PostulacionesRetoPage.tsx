@@ -94,6 +94,10 @@ export default function PostulacionesRetoPage() {
 
   const handleCrearAsignacion = async (postulacionId: string) => {
     if (!fechaInicio || !fechaFin) return;
+    if (fechaFin < fechaInicio) {
+      setError('La fecha de fin debe ser igual o posterior a la fecha de inicio.');
+      return;
+    }
     setActualizando(true);
     setError('');
     try {
@@ -246,6 +250,7 @@ export default function PostulacionesRetoPage() {
                             id={`ff-${postulacion.id}`}
                             className="input"
                             type="date"
+                            min={fechaInicio || undefined}
                             value={fechaFin}
                             onChange={(e) => setFechaFin(e.target.value)}
                           />
@@ -272,7 +277,7 @@ export default function PostulacionesRetoPage() {
                             className="btn"
                             onClick={() => {
                               setAsignandoId(postulacion.id);
-                              setFechaInicio('');
+                              setFechaInicio(new Date().toISOString().slice(0, 10));
                               setFechaFin('');
                             }}
                           >

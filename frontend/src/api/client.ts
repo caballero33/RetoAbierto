@@ -25,7 +25,12 @@ api.interceptors.response.use(
 
 // El backend responde errores como { status, title, detail, errors }
 export function mensajeError(e: unknown): string {
-  if (axios.isAxiosError<{ detail?: string; title?: string }>(e)) {
+  if (axios.isAxiosError<{ detail?: string; title?: string; errors?: Record<string, string[]> }>(e)) {
+    const errores = e.response?.data?.errors;
+    if (errores) {
+      const lista = Object.values(errores).flat().filter(Boolean);
+      if (lista.length > 0) return lista.join(' · ');
+    }
     return e.response?.data?.detail ?? e.response?.data?.title ?? 'No se pudo conectar con el servidor';
   }
   return 'No se pudo conectar con el servidor';

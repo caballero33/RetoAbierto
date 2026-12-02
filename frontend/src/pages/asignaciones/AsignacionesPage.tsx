@@ -76,9 +76,18 @@ export default function AsignacionesPage() {
             <article key={a.id} className="card" style={{ display: 'grid', gap: 8 }}>
               <div><EstadoBadge estado={a.estado} /></div>
               <h2>{a.retoTitulo}</h2>
+              {a.empresaNombre && <p><strong>Empresa:</strong> {a.empresaNombre}</p>}
               <p><strong>Equipo:</strong> {a.equipoNombre}</p>
               <p><strong>Período:</strong> {a.fechaInicio} → {a.fechaFin}</p>
-              <p><strong>Horas registradas:</strong> {a.horasRegistradas} h</p>
+              <p>
+                <strong>Horas:</strong> {a.horasRegistradas}
+                {a.horasEstimadas ? ` / ${a.horasEstimadas} h` : ' h'}
+              </p>
+              {typeof a.totalMetas === 'number' && (
+                <p>
+                  <strong>Metas:</strong> {a.metasCumplidas ?? 0} / {a.totalMetas} cumplidas
+                </p>
+              )}
               <Link to={`/asignaciones/${a.id}`} className="btn" style={{ textDecoration: 'none', textAlign: 'center' }}>
                 Ver seguimiento
               </Link>

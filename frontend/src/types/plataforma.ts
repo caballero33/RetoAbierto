@@ -143,16 +143,31 @@ export interface CrearBecaRequest {
 
 export type AsignacionEstado = 'EnCurso' | 'Completada' | 'Cancelada';
 
+export interface IntegranteAsignacionDto {
+  estudianteId: string;
+  nombre: string;
+  carrera: string;
+  esLider: boolean;
+}
+
 export interface AsignacionDto {
   id: string;
   postulacionId: string;
   retoId: string;
   retoTitulo: string;
+  empresaNombre?: string;
+  retoDescripcion?: string;
+  retoEntregables?: string;
+  horasEstimadas?: number;
   equipoNombre: string;
+  propuesta?: string;
   fechaInicio: string;
   fechaFin: string;
   estado: AsignacionEstado;
   horasRegistradas: number;
+  totalMetas?: number;
+  metasCumplidas?: number;
+  integrantes?: IntegranteAsignacionDto[];
 }
 
 export interface CrearAsignacionRequest {
