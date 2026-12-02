@@ -35,7 +35,7 @@ public static class DependencyInjection
         return services;
     }
 
-    private static string NormalizeConnectionString(string raw)
+    internal static string NormalizeConnectionString(string raw)
     {
         if (!raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
             && !raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))

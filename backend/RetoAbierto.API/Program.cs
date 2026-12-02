@@ -17,6 +17,8 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+Env.TraversePath().Load(".env.local");
+Env.TraversePath().Load(".env");
 Env.Load();
 
 var renderPort = Environment.GetEnvironmentVariable("PORT");

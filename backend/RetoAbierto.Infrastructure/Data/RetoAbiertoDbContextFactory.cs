@@ -8,8 +8,12 @@ public class RetoAbiertoDbContextFactory : IDesignTimeDbContextFactory<RetoAbier
 {
     public RetoAbiertoDbContext CreateDbContext(string[] args)
     {
-        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgresConnection")
+        var rawConnection = Environment.GetEnvironmentVariable("DATABASE_URL_UNPOOLED")
+            ?? Environment.GetEnvironmentVariable("DATABASE_URL")
+            ?? Environment.GetEnvironmentVariable("ConnectionStrings__PostgresConnection")
             ?? "Host=localhost;Port=5432;Database=RetoAbiertoDB;Username=admin;Password=RetoAbiertoSecret123!";
+
+        var connectionString = DependencyInjection.NormalizeConnectionString(rawConnection);
 
         var optionsBuilder = new DbContextOptionsBuilder<RetoAbiertoDbContext>();
         optionsBuilder.UseNpgsql(connectionString);
