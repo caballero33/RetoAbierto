@@ -215,14 +215,26 @@ namespace RetoAbierto.Application.Features.Estudiantes.Services
 
         public Task<PerfilEstudianteResponse> ObtenerMiPerfilAsync(Guid usuarioId, CancellationToken ct = default)
         {
-            var estudiante = _context.Estudiantes
-                .FirstOrDefault(e => e.UsuarioId == usuarioId);
+            var datos = _context.Estudiantes
+                .Where(e => e.UsuarioId == usuarioId)
+                .Select(e => new
+                {
+                    e.Id,
+                    Nombre = e.Usuario.Nombre,
+                    Correo = e.Usuario.Correo,
+                    Universidad = e.Universidad.Nombre,
+                    e.Carrera,
+                    e.DisponibilidadHoras,
+                    e.Experiencia,
+                    e.Activo
+                })
+                .FirstOrDefault();
 
-            if (estudiante == null)
+            if (datos == null)
                 throw new NotFoundException("Perfil de estudiante no encontrado.");
 
             var habilidades = _context.EstudianteHabilidades
-                .Where(eh => eh.EstudianteId == estudiante.Id)
+                .Where(eh => eh.EstudianteId == datos.Id)
                 .Select(eh => new HabilidadEstudianteItemDto
                 {
                     HabilidadId = eh.HabilidadId,
@@ -232,14 +244,14 @@ namespace RetoAbierto.Application.Features.Estudiantes.Services
 
             var perfil = new PerfilEstudianteResponse
             {
-                Id = estudiante.Id,
-                Nombre = estudiante.Usuario.Nombre,
-                Correo = estudiante.Usuario.Correo,
-                Universidad = estudiante.Universidad.Nombre,
-                Carrera = estudiante.Carrera,
-                DisponibilidadHoras = estudiante.DisponibilidadHoras,
-                Experiencia = estudiante.Experiencia,
-                Activo = estudiante.Activo,
+                Id = datos.Id,
+                Nombre = datos.Nombre,
+                Correo = datos.Correo,
+                Universidad = datos.Universidad,
+                Carrera = datos.Carrera,
+                DisponibilidadHoras = datos.DisponibilidadHoras,
+                Experiencia = datos.Experiencia,
+                Activo = datos.Activo,
                 Habilidades = habilidades
             };
 

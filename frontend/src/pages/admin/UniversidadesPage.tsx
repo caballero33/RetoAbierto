@@ -12,9 +12,9 @@ import type { Universidad } from '../../types/plataforma';
 
 const schema = z.object({
   nombre: z.string().min(1, 'El nombre es obligatorio').max(150),
-  correo: z.string().min(1, 'El correo es obligatorio').email('Correo inválido'),
+  correo: z.string().trim().min(1, 'El correo es obligatorio').email('Correo inválido'),
   adminNombre: z.string().min(1, 'El nombre del administrador es obligatorio').max(100),
-  adminCorreo: z.string().min(1, 'El correo del administrador es obligatorio').email('Correo inválido'),
+  adminCorreo: z.string().trim().min(1, 'El correo del administrador es obligatorio').email('Correo inválido'),
 });
 
 type Form = z.infer<typeof schema>;

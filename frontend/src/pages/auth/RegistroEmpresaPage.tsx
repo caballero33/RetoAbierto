@@ -9,9 +9,9 @@ import { mensajeError } from '../../api/client';
 const schema = z.object({
   empresaNombre: z.string().min(1, 'El nombre de la empresa es obligatorio').max(150),
   empresaDescripcion: z.string().optional(),
-  empresaCorreo: z.string().min(1, 'El correo es obligatorio').email('Correo inválido'),
+  empresaCorreo: z.string().trim().min(1, 'El correo es obligatorio').email('Correo inválido'),
   adminNombre: z.string().min(1, 'El nombre del administrador es obligatorio').max(100),
-  adminCorreo: z.string().min(1, 'El correo es obligatorio').email('Correo inválido'),
+  adminCorreo: z.string().trim().min(1, 'El correo es obligatorio').email('Correo inválido'),
   password: z
     .string()
     .min(8, 'Mínimo 8 caracteres')

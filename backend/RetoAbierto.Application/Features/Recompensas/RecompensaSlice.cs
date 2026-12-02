@@ -161,11 +161,16 @@ namespace RetoAbierto.Application.Features.Recompensas.Services
             await _context.AddAsync(entrega, ct);
             await _context.SaveChangesAsync(ct);
 
+            var nombreEstudiante = _context.Estudiantes
+                .Where(e => e.Id == estudianteId)
+                .Select(e => e.Usuario.Nombre)
+                .FirstOrDefault() ?? "Estudiante";
+
             return new RecompensaEntregaResponse
             {
                 RecompensaId = recompensaId,
                 EstudianteId = estudianteId,
-                EstudianteNombre = estudiante.Usuario.Nombre,
+                EstudianteNombre = nombreEstudiante,
                 FechaEntrega = entrega.FechaEntrega.ToString("yyyy-MM-ddTHH:mm:ssZ"),
                 Estado = entrega.Estado.ToString()
             };

@@ -85,8 +85,8 @@ export default function CrearRetoPage() {
     setError('');
 
     try {
-      await crearReto(datos);
-      navigate('/retos');
+      const creado = await crearReto(datos);
+      navigate('/retos/' + creado.id);
     } catch (e) {
       setError(mensajeError(e));
     }

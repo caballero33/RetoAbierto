@@ -12,7 +12,7 @@ import type { EstudianteResumen } from '../../types/plataforma';
 
 const schema = z.object({
   nombre: z.string().min(1, 'El nombre es obligatorio').max(100),
-  correo: z.string().min(1, 'El correo es obligatorio').email('Correo inválido'),
+  correo: z.string().trim().min(1, 'El correo es obligatorio').email('Correo inválido'),
   carrera: z.string().min(1, 'La carrera es obligatoria').max(150),
   disponibilidadHoras: z.coerce.number().int().min(0, 'Mínimo 0').max(80, 'Máximo 80 horas'),
   experiencia: z.string().optional(),

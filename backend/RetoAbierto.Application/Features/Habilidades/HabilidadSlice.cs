@@ -175,12 +175,22 @@ namespace RetoAbierto.Application.Features.Habilidades.Services
                     Nivel = eh.Nivel
                 }).ToList();
 
+            var datosEstudiante = _context.Estudiantes
+                .Where(e => e.Id == estudiante.Id)
+                .Select(e => new
+                {
+                    Nombre = e.Usuario.Nombre,
+                    Correo = e.Usuario.Correo,
+                    Universidad = e.Universidad.Nombre
+                })
+                .FirstOrDefault();
+
             return new PerfilEstudianteResponse
             {
                 Id = estudiante.Id,
-                Nombre = estudiante.Usuario.Nombre,
-                Correo = estudiante.Usuario.Correo,
-                Universidad = estudiante.Universidad.Nombre,
+                Nombre = datosEstudiante?.Nombre ?? string.Empty,
+                Correo = datosEstudiante?.Correo ?? string.Empty,
+                Universidad = datosEstudiante?.Universidad ?? string.Empty,
                 Carrera = estudiante.Carrera,
                 DisponibilidadHoras = estudiante.DisponibilidadHoras,
                 Experiencia = estudiante.Experiencia,

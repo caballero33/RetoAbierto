@@ -7,7 +7,7 @@ import { useAuth } from '../../auth/useAuth';
 import { mensajeError } from '../../api/client';
 
 const schema = z.object({
-  correo: z.string().min(1, 'El correo es obligatorio').email('Formato de correo inválido'),
+  correo: z.string().trim().min(1, 'El correo es obligatorio').email('Formato de correo inválido'),
   password: z.string().min(1, 'La contraseña es obligatoria'),
 });
 type Form = z.infer<typeof schema>;
